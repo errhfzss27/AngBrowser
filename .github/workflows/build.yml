@@ -12,7 +12,7 @@ jobs:
       - name: 初始化仓库（不下载任何文件）
         uses: actions/checkout@v4
         with:
-          lfs: false
+          lfs: true
           fetch-depth: 1
           sparse-checkout: |
             /*
