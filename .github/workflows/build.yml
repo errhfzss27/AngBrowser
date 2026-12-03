@@ -9,23 +9,16 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - name: Checkout (无 LFS)
+      - name: 初始化仓库（不下载任何文件）
         uses: actions/checkout@v4
         with:
           lfs: false
-
-      - name: 删除非 Windows 内核
-        shell: pwsh
-        run: |
-          if (Test-Path Browserapp/kernels) {
-            Get-ChildItem Browserapp/kernels -Directory | Where-Object { $_.Name -notlike "windows*" } | Remove-Item -Recurse -Force
-          }
-          Get-ChildItem Browserapp/kernels -ErrorAction SilentlyContinue
-
-      - name: 启用长路径支持
-        shell: pwsh
-        run: |
-          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          fetch-depth: 1
+          sparse-checkout: |
+            /*
+            !/Browserapp/kernels/macos-*
+            !/Browserapp/kernels/linux-*
+          sparse-checkout-cone-mode: false
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
