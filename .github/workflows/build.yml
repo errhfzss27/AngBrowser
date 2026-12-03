@@ -9,9 +9,23 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (无 LFS)
+        uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
+
+      - name: 删除非 Windows 内核
+        shell: pwsh
+        run: |
+          if (Test-Path Browserapp/kernels) {
+            Get-ChildItem Browserapp/kernels -Directory | Where-Object { $_.Name -notlike "windows*" } | Remove-Item -Recurse -Force
+          }
+          Get-ChildItem Browserapp/kernels -ErrorAction SilentlyContinue
+
+      - name: 启用长路径支持
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -29,11 +43,12 @@ jobs:
         run: cargo build --release
 
       - name: Package
+        shell: pwsh
         run: |
-          mkdir out
-          copy target\release\*.exe out\
-          copy Browserapp\* out\ /Y /S
-          dir out
+          New-Item -ItemType Directory -Force -Path out
+          Copy-Item target/release/*.exe out/ -Force -ErrorAction SilentlyContinue
+          Copy-Item Browserapp/* out/ -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem out -Recurse | Select-Object FullName
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
